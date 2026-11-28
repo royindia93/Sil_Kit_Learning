@@ -1,6 +1,6 @@
 # Optional SIL Kit participant configuration. Pass its path in the Participant_Config parameter.
 # Leaving the parameter empty uses SIL Kit's defaults, which is fine for a first run.
-Description: silkit_eth_bridge participant
+Description: bus_frame_bridge participant
 Logging:
   Sinks:
     - Type: Stdout

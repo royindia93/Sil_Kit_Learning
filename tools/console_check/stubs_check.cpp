@@ -1,10 +1,10 @@
-// Compile check for the dummy stubs: they must at least build and fill in the whole interface.
+// Compile checks for the dummies and the factory.
 #include <type_traits>
-#include "SynopsysBackend.h"
+#include "PlatformFactory.h"
 #include "SilKit_Endpoint.h"
-static_assert(!std::is_abstract_v<cSynopsysBackend>, "cSynopsysBackend must implement every ISimulatorBackend function");
-bool stubs_check_can_is_dummy()
-{
-    cSilKitEndpoint ep;   // not connected: the CAN dummy must simply say "no"
-    return !ep.addCanReceiver("Can1", "CAN1", nullptr);
-}
+static_assert(!std::is_abstract_v<cSynopsysPlatform>, "cSynopsysPlatform must implement every ISimulationPlatform function");
+static_assert(!std::is_abstract_v<cEthernetConnector> && !std::is_abstract_v<cCanConnector>, "connectors must be complete");
+bool stubs_check_lin_not_yet() { return makeConnector(eBusType::Lin) == nullptr; }   // LIN: no connector yet
+
+static_assert(!std::is_abstract_v<cVeosPlatform>, "cVeosPlatform must implement every ISimulationPlatform function");
+bool stubs_check_platforms() { return makeSimulationPlatform("VEOS") && makeSimulationPlatform("SYNOPSYS") && !makeSimulationPlatform("SILVER"); }

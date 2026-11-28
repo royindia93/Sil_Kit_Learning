@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.16)
+project(bus_test_sender LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+find_package(SilKit REQUIRED CONFIG)
+add_executable(bus_test_sender bus_test_sender.cpp)
+target_link_libraries(bus_test_sender SilKit::SilKit)

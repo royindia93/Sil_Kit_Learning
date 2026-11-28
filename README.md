@@ -1,85 +1,78 @@
-# Example: Ethernet frame from SIL Kit to a ROS2 node (FE_SiL_Core style)
+# Example v2: bus-neutral bridge (Ethernet + CAN from SIL Kit to ROS2)
 
-One FE_SiL_Core component, `silkit_eth_bridge`, receives Ethernet frames from the SIL Kit
-network `ETH1`, takes each frame apart (MAC addresses, EtherType, VLAN, payload), and publishes
-the result on a ROS2 topic.
+Version 1 (`silkit_eth_example/`) parsed Ethernet headers inside the component. That made the
+component depend on one controller type. Version 2 moves every bus detail into **connectors**, so the
+component only sees one neutral struct, `sBusFrame`.
 
 ```
-VEOS / CANoe / eth_test_sender --(SIL Kit Ethernet, network ETH1)--> cSilKitEndpoint
-   --> i_EthFrame --> cComponent::processEthFrameInput() --> o_EthPayload
-   --> cROSnode::provideEthPayloadFcn() --> ROS2 topic "EthPayload" (remapped to /silkit/eth1/frames)
+SIL Kit network ETH1 --> cEthernetConnector ---\
+                                                 >-- sBusFrame --> cSilKitEndpoint --> cROSnode --> i_BusFrame
+SIL Kit network CAN1 --> cCanConnector --------/                                                     |
+                                                                                     cComponent::processBusFrameInput()
+                                                                                                     |
+                               ROS2 topic /silkit/bus_frames <-- cROSnode::provideBusFrameFcn() <-- o_BusFrame
 ```
 
-## Files
+## Naming
 
-| Path | What it is | Status |
+| Word | Means | Code |
 |---|---|---|
-| `FE_SiL_Core/components/silkit_eth_bridge/component.h/.cpp` | `cComponent`: ports `p_`/`i_`/`o_`/`t_`, parsing logic. No SIL Kit, no ROS2. | Real, compiled and run |
-| `FE_SiL_Core/core/frameworks/SILKIT/SilKit_Endpoint.h` | Reusable SIL Kit seat: connect, Ethernet receive, optional virtual time, start/stop | Real, compiled and run (CAN part is a dummy) |
-| `FE_SiL_Core/components/silkit_eth_bridge/frameworks/ROS2/ROS2_node.h/.cpp` | `cROSnode`: feeds `i_EthFrame` from SIL Kit, publishes `o_EthPayload` | Real code, **not compiled** (no ROS2 here) |
-| `.../frameworks/ROS2/CMakeLists.txt`, `package.xml`, `launch/` | ROS2 package files | Sketch: align with your existing ROS2 CMakeLists |
-| `FE_SiL_Core/core/frameworks/ros2_interfaces/msg/EthFrame.msg` | New message for your existing `ros2_interfaces` package | Add to that package |
-| `.../frameworks/ADTF/` | ADTF wrapper | **Dummy** |
-| `FE_SiL_Core/components/sim_gateway/backends/SynopsysBackend.h` | Synopsys simulator backend | **Dummy** (all functions fail politely) |
-| `tools/eth_test_sender/` | Plays VEOS: sends 5 test frames + 1 IPv4 frame on `ETH1` | Test tool |
-| `tools/console_check/` | Runs the real component + SIL Kit code without ROS2, prints frames | Test tool |
-| `standin_core/` | Minimal stand-ins for Core_Component.h etc., rebuilt from the notes | **Compile check only. Do not copy into FE_SiL_Core** |
+| **Simulation platform** | Any simulator that produces or consumes the data: VEOS, Synopsys, Silver, an FMU, a replay. | `ISimulationPlatform`, `cVeosPlatform`, `cSynopsysPlatform`, `makeSimulationPlatform()` in `components/sim_gateway/platforms/` |
+| **Connector** | One kind of bus controller on SIL Kit: Ethernet, CAN, later LIN or FlexRay. Turns that bus's frames into `sBusFrame` and back. | `IBusConnector`, `cEthernetConnector`, `cCanConnector`, `makeConnector()` in `core/frameworks/SILKIT/connectors/` |
+| **Channel** | One named network plus its connector type, set by the `Channels` parameter. | `"ETHERNET:ETH1;CAN:CAN1"` |
+| **sBusFrame** | The one neutral frame every layer passes around. | `core/interfaces/BusFrame.h` |
 
-## Parameters (launch file names)
+## What is independent of what
 
-| Parameter | Default | Meaning |
+| The component does not know... | because this layer hides it | file |
 |---|---|---|
-| `Activate_Info_Logs` | false | Show `log_info` lines |
-| `Registry_Uri` | `silkit://localhost:8500` | Where `sil-kit-registry` runs |
-| `Eth_Network_Name` | `ETH1` | Must match the sender's SIL Kit network name |
-| `Participant_Config` | empty | Optional SIL Kit YAML (see `config/participant.yaml`) |
-| `EtherType_Filter` | 0 | 0 = forward everything, e.g. `0x88B5` = only that type |
-| `VirtualTime_Step_us` | 1000 | Join SIL Kit virtual time with this step; 0 = off (timestamps become 0) |
-| `Enable_Can` | false | Dummy, only logs a warning |
+| Ethernet / CAN / LIN details (headers, CAN flags) | bus connectors (one class per controller type) | `core/frameworks/SILKIT/connectors/EthernetConnector.h`, `CanConnector.h` |
+| SIL Kit (participants, controllers, time sync) | `cSilKitEndpoint` + connectors | `core/frameworks/SILKIT/SilKit_Endpoint.h` |
+| ROS2 / ADTF | framework node (`cROSnode`, ADTF filter) | `frameworks/ROS2/ROS2_node.*` |
+| Which simulator (VEOS, Synopsys) | `sim_gateway` simulation platforms, using the same `sBusFrame` | `components/sim_gateway/platforms/` |
 
-## Try it without ROS2 (this is what was tested)
+The neutral data type lives in `core/interfaces/BusFrame.h`, which includes nothing from SIL Kit, ROS2 or ADTF.
+
+## Files changed from v1
+
+| v1 | v2 |
+|---|---|
+| `components/silkit_eth_bridge` with `i_EthFrame`, Ethernet parsing in `component.cpp` | `components/bus_frame_bridge` with `i_BusFrame` / `o_BusFrame`, no bus code |
+| `SilKit_Endpoint.h` with `addEthernetReceiver()` + CAN dummy | `addChannel(type, network, handler)` using a factory |
+| (none) | `core/interfaces/BusFrame.h`, `IBusConnector.h`, `EthernetConnector.h`, `CanConnector.h`, `ConnectorFactory.h` |
+| `EthFrame.msg` | `BusFrame.msg` |
+| parameters `Eth_Network_Name`, `EtherType_Filter`, `Enable_Can` | `Channels` (`"ETHERNET:ETH1;CAN:CAN1"`), `Id_Filter` |
+| CAN: dummy | CAN: real (`cCanConnector`) |
+
+Still dummies: the Synopsys platform, the ADTF wrapper, LIN and FlexRay connectors (the factory returns "not supported").
+
+## Adding a new controller type later (e.g. LIN)
+
+1. Write `cLinConnector : public IBusConnector` (create controller, convert each frame to `sBusFrame`).
+2. Add one line to `makeConnector()` in `ConnectorFactory.h`.
+3. Add `LIN:LIN1` to the `Channels` parameter. No change in `component.*` or `ROS2_node.*`.
+
+## Tested here (without ROS2)
+
+Built against SIL Kit 5.0.x and run with `tools/console_check` + `tools/bus_test_sender`:
+
+```
+[out] t=1478623000000 ns  ETHERNET ETH1  id=0x88b5  flags=0   payload=46 bytes
+[out] t=1478673000000 ns  CAN CAN1       id=0x123   flags=0   payload=8 bytes
+[out] t=1478723000000 ns  ETHERNET ETH1  id=0x88b5  flags=42  payload=42 bytes   (VLAN 42)
+...
+WARN  [Bus_Frame_Bridge] Received ETHERNET 4, CAN 3; forwarded 7, filtered 0
+```
+
+With `Id_Filter = 0x123` only the CAN frames passed (forwarded 2, filtered 3). `Channels = "LIN:LIN1"` fails
+`init()` with "Channel 'LIN1' (LIN) is not supported". The ROS2 node was **not compiled** (no ROS2 here);
+`standin_core/` replaces the real FE_SiL_Core headers for the test only.
+
+## Run it
 
 ```bash
-# 1. build SIL Kit once (from your SIL_KIT repo)
-git submodule update --init --recursive
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSILKIT_BUILD_TESTS=OFF -DSILKIT_BUILD_DEMOS=OFF \
-      -DCMAKE_INSTALL_PREFIX=$HOME/silkit-install
-cmake --build build -j && cmake --install build
-
-# 2. build the two tools
-cmake -S tools/console_check   -B build/console_check   -DSilKit_DIR=$HOME/silkit-install/lib/cmake/SilKit && cmake --build build/console_check
-cmake -S tools/eth_test_sender -B build/eth_test_sender -DSilKit_DIR=$HOME/silkit-install/lib/cmake/SilKit && cmake --build build/eth_test_sender
-
-# 3. run (three terminals, in this order)
-$HOME/silkit-install/bin/sil-kit-registry --listen-uri silkit://localhost:8500
-./build/console_check/console_check   silkit://localhost:8500 ETH1 0x88B5 6 1000
-./build/eth_test_sender/eth_test_sender silkit://localhost:8500 ETH1 5 1000
+sil-kit-registry --listen-uri silkit://localhost:8500
+./console_check   silkit://localhost:8500 "ETHERNET:ETH1;CAN:CAN1" 0 6 1000
+./bus_test_sender silkit://localhost:8500 3 1000
 ```
-
-Output seen in the test run (virtual time 1 ms, filter 0x88B5):
-
-```
-[out] t=1570777000000 ns  EtherType=0x88b5  vlan=0   payload=46 bytes  "radar object 0"
-[out] t=1570877000000 ns  EtherType=0x88b5  vlan=42  payload=42 bytes  "radar object 1"
-...
-WARN  [SilKit_Eth_Bridge] Frames received 6, forwarded 5, filtered 1
-```
-
-Frames are exactly 100 ms of simulation time apart. The large start time is because the
-receiver ran alone (autonomous, virtual time) before the sender joined, so its clock had already
-advanced. With a system controller and `Coordinated` mode, every run starts at t = 0.
-
-## Use it in your ROS2 workspace
-
-1. Copy `FE_SiL_Core/components/silkit_eth_bridge` and `FE_SiL_Core/core/frameworks/SILKIT` into your FE_SiL_Core tree.
-2. Add `msg/EthFrame.msg` to `ros2_interfaces` (with `DEPENDENCIES std_msgs`).
-3. Fix include paths in `frameworks/ROS2/CMakeLists.txt` to match your other components; pass `-DSilKit_DIR=...`.
-4. `colcon build --packages-select ros2_interfaces silkit_eth_bridge`, then launch and let `lifecycle_node_manager` configure and activate the node.
-5. `ros2 topic echo /silkit/eth1/frames` while the test sender (or VEOS) runs.
-
-## Things to know
-
-- Frames reach the component only while it is Active (ROS2 `on_activate`); earlier ones are dropped, as for every FE_SiL_Core input.
-- SIL Kit calls the frame handler on its own thread; the component and the ROS2 `publish()` run there.
-- With `VirtualTime_Step_us > 0` this node joins lock-step virtual time: the simulation cannot move faster than this node handles frames.
-- Assumed from the notes, not seen in source: `getCoreQoS()`, `mapROS2parameterToParameter(p, this)` and `createServiceForCoreTrigger(this, t)` signatures, and the include paths in the ROS2 CMakeLists.
+Build the tools as in v1 (`cmake -S tools/<tool> -B build/<tool> -DSilKit_DIR=<silkit-install>/lib/cmake/SilKit`).

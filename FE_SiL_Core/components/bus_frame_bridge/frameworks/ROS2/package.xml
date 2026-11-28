@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 <package format="3">
-  <name>silkit_eth_bridge</name>
+  <name>bus_frame_bridge</name>
   <version>0.1.0</version>
-  <description>FE_SiL_Core component: Ethernet frames from SIL Kit to a ROS2 topic</description>
+  <description>FE_SiL_Core component: Frames from any SIL Kit bus (Ethernet, CAN) to a ROS2 topic</description>
   <maintainer email="todo@example.com">TODO</maintainer>
   <license>TODO</license>
   <buildtool_depend>ament_cmake</buildtool_depend>

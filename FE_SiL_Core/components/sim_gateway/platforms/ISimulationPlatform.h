@@ -1,27 +1,22 @@
 // =============================================================================
-// sim_gateway / backends/ISimulatorBackend.h
-// The contract every simulator adapter fills in (design doc section 8.5).
+// sim_gateway / platforms/ISimulationPlatform.h
+// The contract every simulation platform fills in (design doc section 8.5).
 // =============================================================================
 #pragma once
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "BusFrame.h"   // core/interfaces: sBusFrame, eBusType
 
-enum class eBusType { CAN, LIN, ETHERNET, FLEXRAY };
-enum class eTimeAuthority { SilKit, Simulator };
+// Uses the SAME neutral frame as the components (core/interfaces/BusFrame.h), so a frame
+// from a simulator and a frame from SIL Kit look identical to everyone above.
+enum class eTimeAuthority { SilKit, Simulator };   // who decides when time moves on
 
-struct sBusFrame {
-    eBusType bus = eBusType::ETHERNET;
-    uint16_t channelId = 0;              // index into the gateway's route table
-    uint32_t id = 0;                     // CAN id; unused for Ethernet
-    std::vector<uint8_t> payload;
-    uint64_t timestamp_ns = 0;
-};
 struct sSignalSample { std::string name; double value = 0.0; uint64_t timestamp_ns = 0; };
 
-class ISimulatorBackend {
+class ISimulationPlatform {
 public:
-    virtual ~ISimulatorBackend() = default;
+    virtual ~ISimulationPlatform() = default;
     virtual bool connect(const std::string& configFile) = 0;
     virtual void disconnect() = 0;
     virtual eTimeAuthority timeAuthority() const = 0;
