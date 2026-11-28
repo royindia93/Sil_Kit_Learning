@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>silkit_eth_bridge</name>
+  <version>0.1.0</version>
+  <description>FE_SiL_Core component: Ethernet frames from SIL Kit to a ROS2 topic</description>
+  <maintainer email="todo@example.com">TODO</maintainer>
+  <license>TODO</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>rclcpp_lifecycle</depend>
+  <depend>std_srvs</depend>
+  <depend>std_msgs</depend>
+  <depend>ros2_interfaces</depend>
+  <!-- SIL Kit is found through CMake (find_package(SilKit)), not through rosdep -->
+  <export><build_type>ament_cmake</build_type></export>
+</package>
