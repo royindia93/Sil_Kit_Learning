@@ -2,8 +2,8 @@
 // tools/console_check  -  runs the REAL component.cpp and the SIL Kit connectors WITHOUT ROS2.
 // cConsoleNode does what cROSnode does, but prints instead of publishing on ROS2.
 //
-// Usage:  console_check [registryUri] [channels] [idFilter] [seconds] [stepUs]
-//         defaults: silkit://localhost:8500  "ETHERNET:ETH1;CAN:CAN1"  0  10  1000
+// Usage:  console_check [registryUri] [channels] [idFilter] [seconds] [stepUs] [participantName]
+//         defaults: silkit://localhost:8500  "ETHERNET:ETH1;CAN:CAN1"  0  10  1000  Bus_Frame_Bridge
 // =============================================================================
 #include <chrono>
 #include <iostream>
@@ -17,7 +17,7 @@ public:
     void provideBusFrameFcn(uint64_t) override
     {
         const sBusFrame& f = o_BusFrame.data[0];
-        std::cout << "[out] t=" << f.timestamp_ns << " ns  " << toString(f.bus) << " " << f.channel
+        std::cout << "[" << p_ParticipantName.value << "] t=" << f.timestamp_ns << " ns  " << toString(f.bus) << " " << f.channel
                   << "  id=0x" << std::hex << f.id << std::dec << "  flags=" << f.flags
                   << "  payload=" << f.payload_length << " bytes" << std::endl;
     }
@@ -26,7 +26,7 @@ protected:
     bool framework_init() override
     {
         std::string error;
-        if (!m_silkit.connect(COMPONENT_NAME, p_RegistryUri.value, p_ParticipantConfig.value.path, error)) {
+        if (!m_silkit.connect(p_ParticipantName.value, p_RegistryUri.value, p_ParticipantConfig.value.path, error)) {
             log_error("Could not join SIL Kit: %s", error.c_str());
             return false;
         }
@@ -59,6 +59,7 @@ int main(int argc, char** argv)
     if (argc > 2) node.p_Channels.changeParameterValue(&node, argv[2]);
     if (argc > 3) { auto f = node.p_IdFilter.value; f.value = std::stol(argv[3], nullptr, 0); node.p_IdFilter.changeParameterValue(&node, f); }
     const int seconds = argc > 4 ? std::stoi(argv[4]) : 10;
+    if (argc > 6) node.p_ParticipantName.changeParameterValue(&node, std::string(argv[6]));
     if (argc > 5) { auto s = node.p_VirtualTimeStep_us.value; s.value = std::stol(argv[5]); node.p_VirtualTimeStep_us.changeParameterValue(&node, s); }
 
     if (!node.init())  { std::cerr << "init failed" << std::endl; return 1; }
@@ -67,5 +68,6 @@ int main(int argc, char** argv)
     (node.*(node.t_trigger.FcnPtr))();
     node.stop();
     node.deinit();
+    if (node.framesOutOfOrder() > 0) return 3;
     return node.framesForwarded() > 0 ? 0 : 2;
 }

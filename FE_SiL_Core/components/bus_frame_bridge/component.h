@@ -11,6 +11,13 @@
 //     - the platform    (SIL Kit, VEOS CoSim, Synopsys)  -> cSilKitEndpoint, sim_gateway
 //     - the controller  (Ethernet / CAN / LIN...)        -> cEthernetConnector, cCanConnector
 //
+// PARALLEL SENSOR LANES
+//   One instance of this component = one "lane" (e.g. camera, radar, vehicle bus).
+//   Run several instances side by side, each with its own Participant_Name and Channels.
+//   They run in parallel (separate processes), and SIL Kit virtual time keeps them in
+//   step: no lane moves past time t until every lane has finished time t.
+//   Inside one lane, frames are handled one at a time in time order (deterministic).
+//
 // Includes: only Core_Component.h and the neutral BusFrame.h.
 // =============================================================================
 #pragma once
@@ -30,6 +37,7 @@ public:
     // ---- p_ parameters ----
     sParameter<bool, cComponent>              p_activateInfoLogs;
     sParameter<std::string, cComponent>       p_RegistryUri;        // read by the framework layer
+    sParameter<std::string, cComponent>       p_ParticipantName;    // unique per lane, e.g. "Lane_Radar" (framework layer)
     sParameter<std::string, cComponent>       p_Channels;           // e.g. "ETHERNET:ETH1;CAN:CAN1" (framework layer)
     sParameter<sPathParameter, cComponent>    p_ParticipantConfig;  // optional SIL Kit YAML (framework layer)
     sParameter<sIntegerParameter, cComponent> p_VirtualTimeStep_us; // 0 = no virtual time (framework layer)
@@ -45,6 +53,7 @@ public:
     virtual void provideBusFrameFcn(uint64_t timestamp) = 0;   // the framework layer publishes
 
     uint64_t framesForwarded() const { return m_forwarded; }
+    uint64_t framesOutOfOrder() const { return m_outOfOrder; }
 
 protected:
     bool comp_init() override;
@@ -58,8 +67,10 @@ protected:
 private:
     void changePara_activateLogging(bool newValue);
 
-    // counters per bus type, indexed by eBusType (0..4)
-    uint64_t m_receivedPerBus[5] = {};
+    // counters per bus type, indexed by eBusType
+    uint64_t m_receivedPerBus[BUS_TYPE_COUNT] = {};
     uint64_t m_forwarded = 0;
     uint64_t m_filtered = 0;
+    uint64_t m_lastTimestamp_ns = 0;   // to check that time never goes backwards in this lane
+    uint64_t m_outOfOrder = 0;
 };

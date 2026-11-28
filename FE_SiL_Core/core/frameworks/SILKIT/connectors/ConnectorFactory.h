@@ -2,7 +2,7 @@
 // core/frameworks/SILKIT/connectors/ConnectorFactory.h
 //
 // The ONLY place that names concrete connectors. Adding LIN later = one class + one line here.
-// Also turns the channel parameter text "ETHERNET:ETH1;CAN:CAN1" into a list.
+// Also turns the channel parameter text "ETHERNET:ETH1;CAN:CAN1;PUBSUB:RadarObjects" into a list.
 // =============================================================================
 #pragma once
 
@@ -14,12 +14,14 @@
 
 #include "CanConnector.h"
 #include "EthernetConnector.h"
+#include "PubSubConnector.h"
 
 inline std::unique_ptr<IBusConnector> makeConnector(eBusType type)
 {
     switch (type) {
     case eBusType::Ethernet: return std::make_unique<cEthernetConnector>();
     case eBusType::Can:      return std::make_unique<cCanConnector>();
+    case eBusType::PubSub:   return std::make_unique<cPubSubConnector>();
     default:                 return nullptr;   // LIN, FlexRay: not written yet
     }
 }

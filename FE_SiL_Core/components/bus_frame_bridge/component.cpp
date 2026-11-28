@@ -7,6 +7,7 @@ cComponent::cComponent()
     : cCore_Component(COMPONENT_NAME, "Forwards frames from any bus channel, optionally filtered by id")
     , p_activateInfoLogs(this)
     , p_RegistryUri(this)
+    , p_ParticipantName(this)
     , p_Channels(this)
     , p_ParticipantConfig(this)
     , p_VirtualTimeStep_us(this)
@@ -15,7 +16,9 @@ cComponent::cComponent()
     p_activateInfoLogs.defineParameter("Activate_Info_Logs", "Print info logs", false,
                                        &cComponent::changePara_activateLogging);
     p_RegistryUri.defineParameter("Registry_Uri", "SIL Kit registry address", std::string("silkit://localhost:8500"));
-    p_Channels.defineParameter("Channels", "Bus channels as TYPE:NETWORK;TYPE:NETWORK",
+    p_ParticipantName.defineParameter("Participant_Name", "SIL Kit participant name, unique per lane",
+                                      std::string(COMPONENT_NAME));
+    p_Channels.defineParameter("Channels", "Bus channels as TYPE:NETWORK;... (ETHERNET, CAN, PUBSUB)",
                                std::string("ETHERNET:ETH1;CAN:CAN1"));
 
     sPathParameter cfg;
@@ -38,7 +41,8 @@ cComponent::cComponent()
 bool cComponent::comp_init()
 {
     for (auto& c : m_receivedPerBus) c = 0;
-    m_forwarded = m_filtered = 0;
+    m_forwarded = m_filtered = m_outOfOrder = 0;
+    m_lastTimestamp_ns = 0;
     return true;
 }
 bool cComponent::comp_start()  { log_info("started"); return true; }
@@ -51,7 +55,14 @@ void cComponent::processBusFrameInput()
     const sBusFrame& in = i_BusFrame.data[0];
 
     const auto busIndex = static_cast<uint8_t>(in.bus);
-    if (busIndex < 5) ++m_receivedPerBus[busIndex];
+    if (busIndex < BUS_TYPE_COUNT) ++m_receivedPerBus[busIndex];
+
+    // Determinism check: inside one lane, simulation time must never go backwards.
+    if (in.timestamp_ns != 0 && in.timestamp_ns < m_lastTimestamp_ns) {
+        ++m_outOfOrder;
+        log_warn("%s frame on %s is older than the previous frame", toString(in.bus), in.channel);
+    }
+    if (in.timestamp_ns > m_lastTimestamp_ns) m_lastTimestamp_ns = in.timestamp_ns;
 
     if (in.payload_length > BUS_MAX_PAYLOAD_BYTES) {
         log_warn("Dropped %s frame with invalid payload length %u", toString(in.bus),
@@ -78,10 +89,11 @@ void cComponent::processBusFrameInput()
 bool cComponent::TriggerFcn()
 {
     if (*getState() != eState::Active) return false;
-    log_warn("Received ETHERNET %llu, CAN %llu; forwarded %llu, filtered %llu",
-             static_cast<unsigned long long>(m_receivedPerBus[static_cast<int>(eBusType::Ethernet)]),
-             static_cast<unsigned long long>(m_receivedPerBus[static_cast<int>(eBusType::Can)]),
-             static_cast<unsigned long long>(m_forwarded), static_cast<unsigned long long>(m_filtered));
+    auto n = [this](eBusType t) { return static_cast<unsigned long long>(m_receivedPerBus[static_cast<int>(t)]); };
+    log_warn("[%s] Received ETHERNET %llu, CAN %llu, PUBSUB %llu; forwarded %llu, filtered %llu, out of order %llu",
+             p_ParticipantName.value.c_str(), n(eBusType::Ethernet), n(eBusType::Can), n(eBusType::PubSub),
+             static_cast<unsigned long long>(m_forwarded), static_cast<unsigned long long>(m_filtered),
+             static_cast<unsigned long long>(m_outOfOrder));
     return true;
 }
 

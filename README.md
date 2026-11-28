@@ -18,9 +18,54 @@ SIL Kit network CAN1 --> cCanConnector --------/                                
 | Word | Means | Code |
 |---|---|---|
 | **Simulation platform** | Any simulator that produces or consumes the data: VEOS, Synopsys, Silver, an FMU, a replay. | `ISimulationPlatform`, `cVeosPlatform`, `cSynopsysPlatform`, `makeSimulationPlatform()` in `components/sim_gateway/platforms/` |
-| **Connector** | One kind of bus controller on SIL Kit: Ethernet, CAN, later LIN or FlexRay. Turns that bus's frames into `sBusFrame` and back. | `IBusConnector`, `cEthernetConnector`, `cCanConnector`, `makeConnector()` in `core/frameworks/SILKIT/connectors/` |
-| **Channel** | One named network plus its connector type, set by the `Channels` parameter. | `"ETHERNET:ETH1;CAN:CAN1"` |
+| **Connector** | One kind of SIL Kit service: Ethernet, CAN, Pub/Sub, later LIN or FlexRay. Turns that bus's frames into `sBusFrame` and back. | `IBusConnector`, `cEthernetConnector`, `cCanConnector`, `cPubSubConnector`, `makeConnector()` in `core/frameworks/SILKIT/connectors/` |
+| **Channel** | One named network or topic plus its connector type, set by the `Channels` parameter. | `"ETHERNET:ETH1;CAN:CAN1;PUBSUB:RadarObjects"` |
+| **Lane** | One running instance of the bridge with its own channels. Lanes run in parallel. | `Participant_Name` = `Lane_radar` |
 | **sBusFrame** | The one neutral frame every layer passes around. | `core/interfaces/BusFrame.h` |
+
+## Parallel sensor lanes (camera, radar, vehicle bus at the same time)
+
+An ADAS ECU takes camera, radar and lidar data **at the same time**, not one after the other.
+VEOS does the same: in one simulation step it can put out CAN frames, Ethernet frames and
+sensor data on Pub/Sub. The bridge handles this with **lanes**:
+
+```
+                       one SIL Kit simulation step (t = 37.259 s)
+VEOS ── CameraObjects (Pub/Sub) ──> Lane_camera      (process 1) ──> /silkit/camera/frames
+     ── RadarObjects  (Pub/Sub) ─┐
+     ── ETH1          (Ethernet)─┴> Lane_radar       (process 2) ──> /silkit/radar/frames
+     ── CAN1          (CAN)     ──> Lane_vehicle_bus (process 3) ──> /silkit/vehicle_bus/frames
+```
+
+- **A lane is one instance of `bus_frame_bridge`** with its own `Participant_Name` and `Channels`.
+  No new component code: the same executable is started once per lane (see the launch file).
+- **Lanes run in parallel.** Each one is its own process with its own SIL Kit participant, so the
+  operating system runs them on different CPU cores. A slow camera lane does not delay the CAN lane.
+- **Lanes stay in step.** With `VirtualTime_Step_us` set, SIL Kit lets no participant move past time *t*
+  until every participant has finished time *t*. That is the "barrier" that keeps the run deterministic.
+- **Inside one lane, frames are handled one at a time, in time order.** The component counts any frame
+  that is older than the one before it (`out of order` in the log); a correct run shows 0.
+- **Each lane has its own filter and its own output topic**, so CAN and Ethernet are no longer mixed.
+
+Why not threads inside one component? It would work, but then the component must lock its data,
+and the order of frames between threads changes from run to run. Separate lanes give the same
+speed-up with no locks, and SIL Kit already provides the time barrier.
+
+Tested here: three lanes plus the VEOS stub. All four inputs of each send moment arrived at the
+same simulation time in their lanes (camera 3, radar 7, vehicle bus 3 frames; out of order 0 in each).
+
+```bash
+./console_check silkit://localhost:8500 "PUBSUB:CameraObjects"              0 6 1000 Lane_camera &
+./console_check silkit://localhost:8500 "PUBSUB:RadarObjects;ETHERNET:ETH1" 0 6 1000 Lane_radar &
+./console_check silkit://localhost:8500 "CAN:CAN1"                          0 6 1000 Lane_vehicle_bus &
+./bus_test_sender silkit://localhost:8500 3 1000
+```
+
+### Big sensor data
+
+`sBusFrame` holds up to 1522 bytes. Object lists (radar targets, camera objects) fit.
+Raw camera images and lidar point clouds do not; `cPubSubConnector` cuts them and sets `flags = 1`.
+For raw data, add a separate large message type and its own lane (next step, not done yet).
 
 ## What is independent of what
 
