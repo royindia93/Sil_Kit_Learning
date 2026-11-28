@@ -1,5 +1,5 @@
 // =============================================================================
-// tools/console_check  -  runs the REAL component.cpp and the SIL Kit adapters WITHOUT ROS2.
+// tools/console_check  -  runs the REAL component.cpp and the SIL Kit connectors WITHOUT ROS2.
 // cConsoleNode does what cROSnode does, but prints instead of publishing on ROS2.
 //
 // Usage:  console_check [registryUri] [channels] [idFilter] [seconds] [stepUs]

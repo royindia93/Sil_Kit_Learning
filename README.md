@@ -1,26 +1,35 @@
 # Example v2: bus-neutral bridge (Ethernet + CAN from SIL Kit to ROS2)
 
 Version 1 (`silkit_eth_example/`) parsed Ethernet headers inside the component. That made the
-component depend on one controller type. Version 2 moves every bus detail into **adapters**, so the
+component depend on one controller type. Version 2 moves every bus detail into **connectors**, so the
 component only sees one neutral struct, `sBusFrame`.
 
 ```
-SIL Kit network ETH1 --> cEthernetBusAdapter --\
+SIL Kit network ETH1 --> cEthernetConnector ---\
                                                  >-- sBusFrame --> cSilKitEndpoint --> cROSnode --> i_BusFrame
-SIL Kit network CAN1 --> cCanBusAdapter -------/                                                     |
+SIL Kit network CAN1 --> cCanConnector --------/                                                     |
                                                                                      cComponent::processBusFrameInput()
                                                                                                      |
                                ROS2 topic /silkit/bus_frames <-- cROSnode::provideBusFrameFcn() <-- o_BusFrame
 ```
 
+## Naming
+
+| Word | Means | Code |
+|---|---|---|
+| **Simulation platform** | Any simulator that produces or consumes the data: VEOS, Synopsys, Silver, an FMU, a replay. | `ISimulationPlatform`, `cVeosPlatform`, `cSynopsysPlatform`, `makeSimulationPlatform()` in `components/sim_gateway/platforms/` |
+| **Connector** | One kind of bus controller on SIL Kit: Ethernet, CAN, later LIN or FlexRay. Turns that bus's frames into `sBusFrame` and back. | `IBusConnector`, `cEthernetConnector`, `cCanConnector`, `makeConnector()` in `core/frameworks/SILKIT/connectors/` |
+| **Channel** | One named network plus its connector type, set by the `Channels` parameter. | `"ETHERNET:ETH1;CAN:CAN1"` |
+| **sBusFrame** | The one neutral frame every layer passes around. | `core/interfaces/BusFrame.h` |
+
 ## What is independent of what
 
 | The component does not know... | because this layer hides it | file |
 |---|---|---|
-| Ethernet / CAN / LIN details (headers, CAN flags) | bus adapters (one class per controller type) | `core/frameworks/SILKIT/EthernetBusAdapter.h`, `CanBusAdapter.h` |
-| SIL Kit (participants, controllers, time sync) | `cSilKitEndpoint` + adapters | `core/frameworks/SILKIT/SilKit_Endpoint.h` |
+| Ethernet / CAN / LIN details (headers, CAN flags) | bus connectors (one class per controller type) | `core/frameworks/SILKIT/connectors/EthernetConnector.h`, `CanConnector.h` |
+| SIL Kit (participants, controllers, time sync) | `cSilKitEndpoint` + connectors | `core/frameworks/SILKIT/SilKit_Endpoint.h` |
 | ROS2 / ADTF | framework node (`cROSnode`, ADTF filter) | `frameworks/ROS2/ROS2_node.*` |
-| Which simulator (VEOS, Synopsys) | `sim_gateway` backends, using the same `sBusFrame` | `components/sim_gateway/backends/` |
+| Which simulator (VEOS, Synopsys) | `sim_gateway` simulation platforms, using the same `sBusFrame` | `components/sim_gateway/platforms/` |
 
 The neutral data type lives in `core/interfaces/BusFrame.h`, which includes nothing from SIL Kit, ROS2 or ADTF.
 
@@ -30,17 +39,17 @@ The neutral data type lives in `core/interfaces/BusFrame.h`, which includes noth
 |---|---|
 | `components/silkit_eth_bridge` with `i_EthFrame`, Ethernet parsing in `component.cpp` | `components/bus_frame_bridge` with `i_BusFrame` / `o_BusFrame`, no bus code |
 | `SilKit_Endpoint.h` with `addEthernetReceiver()` + CAN dummy | `addChannel(type, network, handler)` using a factory |
-| (none) | `core/interfaces/BusFrame.h`, `IBusAdapter.h`, `EthernetBusAdapter.h`, `CanBusAdapter.h`, `BusAdapterFactory.h` |
+| (none) | `core/interfaces/BusFrame.h`, `IBusConnector.h`, `EthernetConnector.h`, `CanConnector.h`, `ConnectorFactory.h` |
 | `EthFrame.msg` | `BusFrame.msg` |
 | parameters `Eth_Network_Name`, `EtherType_Filter`, `Enable_Can` | `Channels` (`"ETHERNET:ETH1;CAN:CAN1"`), `Id_Filter` |
-| CAN: dummy | CAN: real (`cCanBusAdapter`) |
+| CAN: dummy | CAN: real (`cCanConnector`) |
 
-Still dummies: the Synopsys backend, the ADTF wrapper, LIN and FlexRay adapters (the factory returns "not supported").
+Still dummies: the Synopsys platform, the ADTF wrapper, LIN and FlexRay connectors (the factory returns "not supported").
 
 ## Adding a new controller type later (e.g. LIN)
 
-1. Write `cLinBusAdapter : public IBusAdapter` (create controller, convert each frame to `sBusFrame`).
-2. Add one line to `makeBusAdapter()` in `BusAdapterFactory.h`.
+1. Write `cLinConnector : public IBusConnector` (create controller, convert each frame to `sBusFrame`).
+2. Add one line to `makeConnector()` in `ConnectorFactory.h`.
 3. Add `LIN:LIN1` to the `Channels` parameter. No change in `component.*` or `ROS2_node.*`.
 
 ## Tested here (without ROS2)

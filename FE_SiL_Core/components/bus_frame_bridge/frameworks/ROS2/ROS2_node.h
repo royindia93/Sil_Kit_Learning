@@ -1,7 +1,7 @@
 // =============================================================================
 // bus_frame_bridge / frameworks/ROS2/ROS2_node.h
 // cComponent -> cCore_ROS -> cCore_Node -> cROSnode (this file), as in every FE_SiL_Core node.
-// Its input comes from SIL Kit (any bus, through adapters); its output goes to ROS2.
+// Its input comes from SIL Kit (any bus, through connectors); its output goes to ROS2.
 // =============================================================================
 #pragma once
 

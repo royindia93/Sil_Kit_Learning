@@ -1,7 +1,7 @@
 // =============================================================================
-// core/frameworks/SILKIT/BusAdapterFactory.h
+// core/frameworks/SILKIT/connectors/ConnectorFactory.h
 //
-// The ONLY place that names concrete adapters. Adding LIN later = one class + one line here.
+// The ONLY place that names concrete connectors. Adding LIN later = one class + one line here.
 // Also turns the channel parameter text "ETHERNET:ETH1;CAN:CAN1" into a list.
 // =============================================================================
 #pragma once
@@ -12,14 +12,14 @@
 #include <utility>
 #include <vector>
 
-#include "CanBusAdapter.h"
-#include "EthernetBusAdapter.h"
+#include "CanConnector.h"
+#include "EthernetConnector.h"
 
-inline std::unique_ptr<IBusAdapter> makeBusAdapter(eBusType type)
+inline std::unique_ptr<IBusConnector> makeConnector(eBusType type)
 {
     switch (type) {
-    case eBusType::Ethernet: return std::make_unique<cEthernetBusAdapter>();
-    case eBusType::Can:      return std::make_unique<cCanBusAdapter>();
+    case eBusType::Ethernet: return std::make_unique<cEthernetConnector>();
+    case eBusType::Can:      return std::make_unique<cCanConnector>();
     default:                 return nullptr;   // LIN, FlexRay: not written yet
     }
 }

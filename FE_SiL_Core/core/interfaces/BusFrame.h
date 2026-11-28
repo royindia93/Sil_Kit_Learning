@@ -1,7 +1,7 @@
 // =============================================================================
 // core/interfaces/BusFrame.h
 //
-// ONE neutral shape for "a frame from some bus". Every bus adapter (Ethernet, CAN, later
+// ONE neutral shape for "a frame from some bus". Every bus connector (Ethernet, CAN, later
 // LIN/FlexRay) converts its own format INTO this struct, so components never see
 // Ethernet headers, CAN flags or SIL Kit types.
 //

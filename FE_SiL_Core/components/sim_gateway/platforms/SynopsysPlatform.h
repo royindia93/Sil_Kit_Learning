@@ -1,5 +1,5 @@
 // =============================================================================
-// sim_gateway / backends/SynopsysBackend.h      ***  DUMMY  ***
+// sim_gateway / platforms/SynopsysPlatform.h      ***  DUMMY  ***
 //
 // Shows where a Synopsys simulator would plug in. Every function fails politely,
 // so selecting "SYNOPSYS" today makes comp_init() return false with a clear log line.
@@ -7,9 +7,9 @@
 // Nothing else in FE_SiL_Core has to change (design doc section 9).
 // =============================================================================
 #pragma once
-#include "ISimulatorBackend.h"
+#include "ISimulationPlatform.h"
 
-class cSynopsysBackend : public ISimulatorBackend {
+class cSynopsysPlatform : public ISimulationPlatform {
 public:
     bool connect(const std::string& /*configFile*/) override { return false; }   // TODO: open the Synopsys session
     void disconnect() override {}

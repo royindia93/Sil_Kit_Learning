@@ -1,6 +1,6 @@
 // =============================================================================
-// sim_gateway / backends/ISimulatorBackend.h
-// The contract every simulator adapter fills in (design doc section 8.5).
+// sim_gateway / platforms/ISimulationPlatform.h
+// The contract every simulation platform fills in (design doc section 8.5).
 // =============================================================================
 #pragma once
 #include <cstdint>
@@ -14,9 +14,9 @@ enum class eTimeAuthority { SilKit, Simulator };   // who decides when time move
 
 struct sSignalSample { std::string name; double value = 0.0; uint64_t timestamp_ns = 0; };
 
-class ISimulatorBackend {
+class ISimulationPlatform {
 public:
-    virtual ~ISimulatorBackend() = default;
+    virtual ~ISimulationPlatform() = default;
     virtual bool connect(const std::string& configFile) = 0;
     virtual void disconnect() = 0;
     virtual eTimeAuthority timeAuthority() const = 0;

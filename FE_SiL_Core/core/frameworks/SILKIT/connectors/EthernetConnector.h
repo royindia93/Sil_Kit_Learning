@@ -1,5 +1,5 @@
 // =============================================================================
-// core/frameworks/SILKIT/EthernetBusAdapter.h
+// core/frameworks/SILKIT/connectors/EthernetConnector.h
 //
 // Everything that is "Ethernet" lives here now (it used to be in the component):
 //   byte 0..5 destination MAC, 6..11 source MAC, 12..13 EtherType,
@@ -8,10 +8,10 @@
 #pragma once
 
 #include <algorithm>
-#include "IBusAdapter.h"
+#include "IBusConnector.h"
 #include "silkit/services/ethernet/all.hpp"
 
-class cEthernetBusAdapter : public IBusAdapter {
+class cEthernetConnector : public IBusConnector {
 public:
     eBusType busType() const override { return eBusType::Ethernet; }
 

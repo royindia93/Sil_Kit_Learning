@@ -26,7 +26,7 @@ target_include_directories(bus_frame_bridge PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../..                    # component.h
     ${FE_SIL_CORE_ROOT}/core                             # Core_Component.h ... (path inferred)
     ${FE_SIL_CORE_ROOT}/core/frameworks/ROS2             # Core_ROS2.h (path inferred)
-    ${FE_SIL_CORE_ROOT}/core/frameworks/SILKIT           # NEW: SilKit_Endpoint.h, *BusAdapter.h
+    ${FE_SIL_CORE_ROOT}/core/frameworks/SILKIT           # NEW: SilKit_Endpoint.h, connectors/*Connector.h
     ${FE_SIL_CORE_ROOT}/core/interfaces)                 # NEW: BusFrame.h
 
 ament_target_dependencies(bus_frame_bridge rclcpp rclcpp_lifecycle std_srvs std_msgs ros2_interfaces)

@@ -13,6 +13,6 @@ target_include_directories(console_check PRIVATE
     ${STANDIN_CORE_DIR}
     ${EXAMPLE_ROOT}/FE_SiL_Core/core/frameworks/SILKIT
     ${EXAMPLE_ROOT}/FE_SiL_Core/core/interfaces
-    ${EXAMPLE_ROOT}/FE_SiL_Core/components/sim_gateway/backends)
+    ${EXAMPLE_ROOT}/FE_SiL_Core/components/sim_gateway/platforms)
 target_compile_options(console_check PRIVATE -Wall -Wextra)
 target_link_libraries(console_check SilKit::SilKit)

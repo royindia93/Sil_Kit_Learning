@@ -26,8 +26,8 @@ bool cROSnode::framework_init()
         return false;
     }
 
-    // One adapter per channel from the parameter, e.g. "ETHERNET:ETH1;CAN:CAN1".
-    // Every adapter delivers the same neutral sBusFrame, so ONE callback serves them all.
+    // One connector per channel from the parameter, e.g. "ETHERNET:ETH1;CAN:CAN1".
+    // Every connector delivers the same neutral sBusFrame, so ONE callback serves them all.
     auto toInput = [this](const sBusFrame& frame) {
         sBusFrame copy = frame;                                  // receiveData takes a non-const pointer
         i_BusFrame.receiveData(sizeof(copy), &copy, this);       // dropped unless Active

@@ -1,7 +1,7 @@
 // =============================================================================
-// core/frameworks/SILKIT/IBusAdapter.h
+// core/frameworks/SILKIT/connectors/IBusConnector.h
 //
-// The contract for "one kind of SIL Kit controller". Each adapter:
+// The contract for "one kind of SIL Kit controller". Each connector:
 //   1. creates its SIL Kit controller on a network          (attach)
 //   2. switches it on when communication is ready           (activate)
 //   3. turns every received frame into a neutral sBusFrame  (inside its frame handler)
@@ -16,10 +16,10 @@
 #include "BusFrame.h"                 // core/interfaces
 #include "silkit/SilKit.hpp"
 
-class IBusAdapter {
+class IBusConnector {
 public:
     using FrameHandler = std::function<void(const sBusFrame&)>;
-    virtual ~IBusAdapter() = default;
+    virtual ~IBusConnector() = default;
 
     virtual eBusType busType() const = 0;
     virtual bool attach(SilKit::IParticipant& participant, const std::string& network, FrameHandler onFrame) = 0;

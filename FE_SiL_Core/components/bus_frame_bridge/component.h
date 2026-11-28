@@ -4,12 +4,12 @@
 // WHAT CHANGED AND WHY
 //   Version 1 parsed Ethernet headers inside processEthFrameInput(). That tied the
 //   component to one controller type: CAN or LIN would need new component code.
-//   Now the bus details live in adapters below the framework layer
-//   (core/frameworks/SILKIT/*BusAdapter.h). The component only sees sBusFrame,
+//   Now the bus details live in connectors below the framework layer
+//   (core/frameworks/SILKIT/connectors/*Connector.h). The component only sees sBusFrame,
 //   a neutral "frame from some bus", so it is independent of:
 //     - the framework   (ROS2 / ADTF / plain SIL Kit)   -> cROSnode, ADTF filter...
 //     - the platform    (SIL Kit, VEOS CoSim, Synopsys)  -> cSilKitEndpoint, sim_gateway
-//     - the controller  (Ethernet / CAN / LIN...)        -> cEthernetBusAdapter, cCanBusAdapter
+//     - the controller  (Ethernet / CAN / LIN...)        -> cEthernetConnector, cCanConnector
 //
 // Includes: only Core_Component.h and the neutral BusFrame.h.
 // =============================================================================

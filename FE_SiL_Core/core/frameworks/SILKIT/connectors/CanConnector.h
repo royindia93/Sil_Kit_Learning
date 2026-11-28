@@ -1,16 +1,16 @@
 // =============================================================================
-// core/frameworks/SILKIT/CanBusAdapter.h
+// core/frameworks/SILKIT/connectors/CanConnector.h
 //
 // Everything that is "CAN" lives here: CAN id, flags, DLC, data bytes.
-// (In the first example CAN was a dummy. With the adapter design it is ~40 lines.)
+// (In the first example CAN was a dummy. With the connector design it is ~40 lines.)
 // =============================================================================
 #pragma once
 
 #include <algorithm>
-#include "IBusAdapter.h"
+#include "IBusConnector.h"
 #include "silkit/services/can/all.hpp"
 
-class cCanBusAdapter : public IBusAdapter {
+class cCanConnector : public IBusConnector {
 public:
     eBusType busType() const override { return eBusType::Can; }
 

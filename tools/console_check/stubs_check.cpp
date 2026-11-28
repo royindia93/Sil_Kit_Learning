@@ -1,7 +1,10 @@
 // Compile checks for the dummies and the factory.
 #include <type_traits>
-#include "SynopsysBackend.h"
+#include "PlatformFactory.h"
 #include "SilKit_Endpoint.h"
-static_assert(!std::is_abstract_v<cSynopsysBackend>, "cSynopsysBackend must implement every ISimulatorBackend function");
-static_assert(!std::is_abstract_v<cEthernetBusAdapter> && !std::is_abstract_v<cCanBusAdapter>, "adapters must be complete");
-bool stubs_check_lin_not_yet() { return makeBusAdapter(eBusType::Lin) == nullptr; }   // LIN: no adapter yet
+static_assert(!std::is_abstract_v<cSynopsysPlatform>, "cSynopsysPlatform must implement every ISimulationPlatform function");
+static_assert(!std::is_abstract_v<cEthernetConnector> && !std::is_abstract_v<cCanConnector>, "connectors must be complete");
+bool stubs_check_lin_not_yet() { return makeConnector(eBusType::Lin) == nullptr; }   // LIN: no connector yet
+
+static_assert(!std::is_abstract_v<cVeosPlatform>, "cVeosPlatform must implement every ISimulationPlatform function");
+bool stubs_check_platforms() { return makeSimulationPlatform("VEOS") && makeSimulationPlatform("SYNOPSYS") && !makeSimulationPlatform("SILVER"); }
