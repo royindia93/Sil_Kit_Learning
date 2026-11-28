@@ -1,5 +1,5 @@
 {
   "_comment": "Key names are a GUESS (Component_Config.json was not seen). Copy the structure of an existing component and keep ADTF listed only once it is implemented.",
-  "name": "silkit_eth_bridge",
+  "name": "bus_frame_bridge",
   "frameworks_linux": ["ROS2"]
 }
