@@ -9,6 +9,7 @@ cROSnode::cROSnode()
 
     mapROS2parameterToParameter(p_activateInfoLogs, this);
     mapROS2parameterToParameter(p_RegistryUri, this);
+    mapROS2parameterToParameter(p_ParticipantName, this);
     mapROS2parameterToParameter(p_Channels, this);
     mapROS2parameterToParameter(p_ParticipantConfig, this);
     mapROS2parameterToParameter(p_VirtualTimeStep_us, this);
@@ -21,7 +22,7 @@ cROSnode::cROSnode()
 bool cROSnode::framework_init()
 {
     std::string error;
-    if (!m_silkit.connect(COMPONENT_NAME, p_RegistryUri.value, p_ParticipantConfig.value.path, error)) {
+    if (!m_silkit.connect(p_ParticipantName.value, p_RegistryUri.value, p_ParticipantConfig.value.path, error)) {
         log_error("Could not join SIL Kit at %s: %s", p_RegistryUri.value.c_str(), error.c_str());
         return false;
     }
@@ -58,8 +59,8 @@ void cROSnode::provideBusFrameFcn(uint64_t /*timestamp*/)
     ros2_interfaces::msg::BusFrame msg;
     msg.header.stamp.sec = static_cast<int32_t>(f.timestamp_ns / 1000000000ULL);
     msg.header.stamp.nanosec = static_cast<uint32_t>(f.timestamp_ns % 1000000000ULL);
-    msg.header.frame_id = f.channel;                 // "ETH1", "CAN1", ...
-    msg.bus_type = toString(f.bus);                  // "ETHERNET", "CAN", ...
+    msg.header.frame_id = f.channel;                 // "ETH1", "CAN1", "RadarObjects", ...
+    msg.bus_type = toString(f.bus);                  // "ETHERNET", "CAN", "PUBSUB", ...
     msg.id = f.id;
     msg.flags = f.flags;
     msg.src_addr.assign(f.src_addr, f.src_addr + f.addr_len);

@@ -13,18 +13,20 @@
 #include <cstring>
 #include <string>
 
-enum class eBusType : uint8_t { Unknown = 0, Ethernet = 1, Can = 2, Lin = 3, FlexRay = 4 };
+// PubSub = a SIL Kit Pub/Sub topic (e.g. radar or camera object lists). 'channel' holds the topic name.
+enum class eBusType : uint8_t { Unknown = 0, Ethernet = 1, Can = 2, Lin = 3, FlexRay = 4, PubSub = 5 };
+constexpr uint8_t BUS_TYPE_COUNT = 6;
 
 constexpr uint32_t BUS_MAX_PAYLOAD_BYTES = 1522;   // big enough for any Ethernet or CAN XL payload
-constexpr uint32_t BUS_CHANNEL_NAME_BYTES = 16;
+constexpr uint32_t BUS_CHANNEL_NAME_BYTES = 32;   // also holds Pub/Sub topic names
 
 // Fixed size (no pointers inside), so FE_SiL_Core ports can copy it safely.
 struct sBusFrame {
     uint64_t timestamp_ns = 0;                      // simulation time (0 = unknown)
     eBusType bus = eBusType::Unknown;               // which kind of bus it came from
     char     channel[BUS_CHANNEL_NAME_BYTES] = {};  // network name, e.g. "ETH1" or "CAN1"
-    uint32_t id = 0;                                // Ethernet: EtherType.  CAN: CAN identifier.
-    uint32_t flags = 0;                             // Ethernet: VLAN id (0 = none).  CAN: frame flags (IDE, FD...).
+    uint32_t id = 0;                                // Ethernet: EtherType.  CAN: CAN identifier.  PubSub: 0.
+    uint32_t flags = 0;                             // Ethernet: VLAN id (0 = none).  CAN: frame flags.  PubSub: 1 = truncated.
     uint8_t  src_addr[8] = {};                      // Ethernet: source MAC.  CAN: unused.
     uint8_t  dst_addr[8] = {};                      // Ethernet: destination MAC.  CAN: unused.
     uint8_t  addr_len = 0;                          // 6 for Ethernet, 0 for CAN
@@ -39,6 +41,7 @@ inline const char* toString(eBusType t)
     case eBusType::Can:      return "CAN";
     case eBusType::Lin:      return "LIN";
     case eBusType::FlexRay:  return "FLEXRAY";
+    case eBusType::PubSub:   return "PUBSUB";
     default:                 return "UNKNOWN";
     }
 }
@@ -49,6 +52,7 @@ inline eBusType busTypeFromString(const std::string& s)
     if (s == "CAN")                    return eBusType::Can;
     if (s == "LIN")                    return eBusType::Lin;
     if (s == "FLEXRAY")                return eBusType::FlexRay;
+    if (s == "PUBSUB")                 return eBusType::PubSub;
     return eBusType::Unknown;
 }
 
